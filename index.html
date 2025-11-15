@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Caos y Orden - Eficiente</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --canvas-bg-color: rgba(0, 0, 0, 0);
+        }
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            flex-direction: column;
+            background-color: #1a1a1a;
+            color: #eee;
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+        }
+        .main-layout {
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            align-items: flex-start;
+            gap: 32px;
+            width: 100%;
+            margin-top: 24px;
+        }
+        #canvas {
+            border: #504e52 dashed 5px;
+            outline: none;
+            background-color: var(--canvas-bg-color);
+            display: block;
+            width: 100vw;
+            height: 100vw;
+            max-width: 600px;
+            max-height: 600px;
+            min-width: 220px;
+            min-height: 220px;
+            box-sizing: border-box;
+            touch-action: none;
+        }
+        .controls-container {
+            margin-top: 0;
+            padding: 15px;
+            background-color: #222;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            min-width: 180px;
+            max-width: 320px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .controls-container label {
+            display: block;
+            margin-bottom: 5px;
+        }
+        .controls-container input[type="range"] {
+            width: 100%;
+        }
+        .param-group {
+            margin-bottom: 12px;
+        }
+        .dedication-message {
+            margin-top: 18px;
+            font-size: 1.05em;
+            color: #64ffda;
+            opacity: 0.85;
+            font-family: 'Poppins', 'sans-serif';
+            letter-spacing: 0.03em;
+            text-align: center;
+            user-select: none;
+            width: 100%;
+            display: block;
+        }
+        .centered-title {
+            width: 100%;
+            text-align: center;
+            margin-top: 32px;
+            margin-bottom: 0;
+        }
+        @media (max-width: 900px) {
+            .main-layout {
+                flex-direction: column;
+                align-items: center;
+                gap: 12px;
+            }
+            #canvas {
+                width: 95vw;
+                height: 95vw;
+                max-width: 98vw;
+                max-height: 60vh;
+                min-width: 160px;
+                min-height: 160px;
+            }
+            .controls-container {
+                min-width: 0;
+                max-width: 98vw;
+                width: 98vw;
+                margin-top: 10px;
+            }
+        }
+        @media (max-width: 600px) {
+            .main-layout {
+                flex-direction: column;
+                align-items: center;
+                gap: 8px;
+            }
+            #canvas {
+                width: 98vw;
+                height: 60vw;
+                max-width: 98vw;
+                max-height: 60vw;
+                min-width: 120px;
+                min-height: 120px;
+            }
+            .controls-container {
+                min-width: 0;
+                max-width: 98vw;
+                width: 98vw;
+                margin-top: 8px;
+                padding: 8px;
+                order: 2;
+            }
+        }
+        /* NUEVO: para móvil, canvas arriba y controles abajo */
+        @media (max-width: 900px) {
+            .main-layout {
+                flex-direction: column;
+            }
+            #canvas {
+                order: 1;
+            }
+            .controls-container {
+                order: 2;
+            }
+        }
+        @media (max-width: 600px) {
+            .main-layout {
+                flex-direction: column;
+            }
+            #canvas {
+                order: 1;
+            }
+            .controls-container {
+                order: 2;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1 class="centered-title">Caos y Orden</h1>
+    <!-- Mensaje de dedicatoria especial -->
+    <div class="dedication-message">
+        <!--
+            Para mi hijo, con amor. Si alguna vez ves esto, quiero que sepas que siempre pensé en ti.<br>
+            Papá.
+        -->
+        <span style="font-size:1.1em;">Para mi hijo, con amor.<br>Si alguna vez ves esto, este universo de caos y orden lo hice pensando en ti.<br><span style="font-size:0.95em;opacity:0.7;">— Papá</span></span>
+    </div>
+    <div class="main-layout">
+        <canvas id="canvas" tabindex="1" width="600" height="600"></canvas>
+        <div class="controls-container">
+            <div class="param-group">
+                <label for="numParticlesSlider">Partículas por color:</label>
+                <input type="range" id="numParticlesSlider" min="10" max="1000" value="250">
+                <span id="numParticlesValue">250</span>
+            </div>
+            <div class="param-group">
+                <label for="timeScaleSlider">Escala de tiempo:</label>
+                <input type="range" id="timeScaleSlider" min="0.01" max="5" step="0.01" value="0.1">
+                <span id="timeScaleValue">0.1</span>
+            </div>
+            <div class="param-group">
+                <label for="viscositySlider">Viscosidad:</label>
+                <input type="range" id="viscositySlider" min="0.1" max="2" step="0.01" value="0.7">
+                <span id="viscosityValue">0.7</span>
+            </div>
+            <div class="param-group">
+                <label for="wallRepelSlider">Repulsión de paredes:</label>
+                <input type="range" id="wallRepelSlider" min="0" max="200" step="1" value="40">
+                <span id="wallRepelValue">40</span>
+            </div>
+            <div class="param-group">
+                <label for="wallStrengthSlider">Fuerza de repulsión de paredes:</label>
+                <input type="range" id="wallStrengthSlider" min="0" max="1" step="0.01" value="0.1">
+                <span id="wallStrengthValue">0.1</span>
+            </div>
+            <div class="param-group">
+                <label for="radiusSlider">Radio de partícula:</label>
+                <input type="range" id="radiusSlider" min="0.5" max="10" step="0.1" value="1">
+                <span id="radiusValue">1</span>
+            </div>
+            <div class="param-group">
+                <label for="numColorsSlider">Número de colores:</label>
+                <input type="range" id="numColorsSlider" min="2" max="7" step="1" value="7">
+                <span id="numColorsValue">7</span>
+            </div>
+            <div class="param-group">
+                <label for="interactionRadiusSlider">Radio de interacción:</label>
+                <input type="range" id="interactionRadiusSlider" min="20" max="200" step="1" value="80">
+                <span id="interactionRadiusValue">80</span>
+            </div>
+            <button id="resetButton" style="margin-top: 10px;">Reiniciar</button>
+        </div>
+    </div>
+
+    <script>
+        // --- Cambios clave para la optimización ---
+        // 1. Evitar la búsqueda lineal (O(n^2)) mediante una cuadrícula de celdas.
+        // 2. Pre-calcular valores constantes para evitar operaciones repetitivas.
+        // 3. Refactorizar y simplificar bucles.
+
+        // Variables del DOM
+        const canvas = document.getElementById('canvas');
+        const m = canvas.getContext("2d");
+        const numParticlesSlider = document.getElementById('numParticlesSlider');
+        const numParticlesValue = document.getElementById('numParticlesValue');
+        const timeScaleSlider = document.getElementById('timeScaleSlider');
+        const timeScaleValue = document.getElementById('timeScaleValue');
+        const viscositySlider = document.getElementById('viscositySlider');
+        const viscosityValue = document.getElementById('viscosityValue');
+        const resetButton = document.getElementById('resetButton');
+        const wallRepelSlider = document.getElementById('wallRepelSlider');
+        const wallRepelValue = document.getElementById('wallRepelValue');
+        const wallStrengthSlider = document.getElementById('wallStrengthSlider');
+        const wallStrengthValue = document.getElementById('wallStrengthValue');
+        const radiusSlider = document.getElementById('radiusSlider');
+        const radiusValue = document.getElementById('radiusValue');
+        const numColorsSlider = document.getElementById('numColorsSlider');
+        const numColorsValue = document.getElementById('numColorsValue');
+        const interactionRadiusSlider = document.getElementById('interactionRadiusSlider');
+        const interactionRadiusValue = document.getElementById('interactionRadiusValue');
+
+        // Configuración de la simulación
+        const predefinedColors = ['green', 'red', 'orange', 'cyan', 'magenta', 'lavender', 'teal'];
+        const settings = {
+            seed: 91651088029,
+            atoms: { count: 250, radius: 1 },
+            numColors: 7,
+            time_scale: 0.1,
+            viscosity: 0.7,
+            wallRepel: 40,
+            wallStrength: 0.1,
+            interactionRadius: 80,
+        };
+        let atoms = [];
+        let rulesArray = [];
+        let radii2Array = [];
+        let colors = [];
+        let grid; // Cuadrícula de celdas para optimizar la búsqueda de vecinos
+        const cellSize = 100; // El tamaño de la celda debe ser >= radio de interacción
+
+        // Funciones de utilidad
+        function mulberry32() {
+            let t = settings.seed += 0x6D2B79F5;
+            t = Math.imul(t ^ t >>> 15, t | 1);
+            t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+            return ((t ^ t >>> 14) >>> 0) / 4294967296.;
+        }
+
+        // Ajusta el tamaño del canvas dinámicamente para móviles
+        function updateCanvasDimensions() {
+            let newWidth = 600, newHeight = 600;
+            if (window.innerWidth < 700) {
+                newWidth = Math.max(120, Math.min(window.innerWidth * 0.98, 600));
+                newHeight = Math.max(120, Math.min(window.innerHeight * 0.6, 600));
+            }
+            const resized = (canvas.width !== newWidth) || (canvas.height !== newHeight);
+            canvas.width = newWidth;
+            canvas.height = newHeight;
+            createGrid();
+            if (resized && atoms.length > 0) {
+                const prevWidth = canvas._prevWidth || newWidth;
+                const prevHeight = canvas._prevHeight || newHeight;
+                for (const a of atoms) {
+                    a[0] = a[0] / prevWidth * newWidth;
+                    a[1] = a[1] / prevHeight * newHeight;
+                }
+                canvas._prevWidth = newWidth;
+                canvas._prevHeight = newHeight;
+            }
+        }
+        window.addEventListener('resize', updateCanvasDimensions);
+
+        function createGrid() {
+            const numCols = Math.ceil(canvas.width / cellSize);
+            const numRows = Math.ceil(canvas.height / cellSize);
+            grid = new Array(numCols).fill(null).map(() => new Array(numRows).fill(null).map(() => []));
+        }
+
+        function addAtomToGrid(atom) {
+            const col = Math.floor(atom[0] / cellSize);
+            const row = Math.floor(atom[1] / cellSize);
+            if (grid[col] && grid[col][row]) {
+                grid[col][row].push(atom);
+            }
+        }
+        
+        function getNeighbors(atom) {
+            const neighbors = [];
+            const col = Math.floor(atom[0] / cellSize);
+            const row = Math.floor(atom[1] / cellSize);
+
+            for (let i = -1; i <= 1; i++) {
+                for (let j = -1; j <= 1; j++) {
+                    const neighborCol = col + i;
+                    const neighborRow = row + j;
+
+                    if (grid[neighborCol] && grid[neighborCol][neighborRow]) {
+                        neighbors.push(...grid[neighborCol][neighborRow]);
+                    }
+                }
+            }
+            return neighbors;
+        }
+
+        // Creación y reinicio de la simulación
+        function setNumberOfColors() {
+            colors = [];
+            for (let i = 0; i < settings.numColors; ++i) {
+                colors.push(predefinedColors[i]);
+            }
+        }
+
+        function randomRules() {
+            rulesArray = [];
+            radii2Array = [];
+            for (let i = 0; i < settings.numColors; i++) {
+                for (let j = 0; j < settings.numColors; j++) {
+                    rulesArray.push(mulberry32() * 2 - 1);
+                }
+                const radius = settings.interactionRadius;
+                radii2Array.push(radius * radius);
+            }
+        }
+
+        function randomAtoms(number_of_atoms_per_color, clear_previous) {
+            if (clear_previous) atoms.length = 0;
+            // Asegura que el canvas tenga dimensiones válidas antes de crear átomos
+            const w = canvas.width > 0 ? canvas.width : window.innerWidth * 0.9;
+            const h = canvas.height > 0 ? canvas.height : window.innerHeight * 0.9;
+            for (let c = 0; c < settings.numColors; c++) {
+                for (let i = 0; i < number_of_atoms_per_color; i++) {
+                    atoms.push([
+                        mulberry32() * w,
+                        mulberry32() * h,
+                        0, 0, c
+                    ]);
+                }
+            }
+        }
+
+        function startSimulation() {
+            setNumberOfColors();
+            randomRules();
+            randomAtoms(settings.atoms.count, true);
+        }
+
+        // Bucle principal de la simulación
+        function applyRules() {
+            createGrid();
+            for (const a of atoms) {
+                addAtomToGrid(a);
+            }
+            for (let i = 0; i < atoms.length; i++) {
+                const a = atoms[i];
+                let fx = 0;
+                let fy = 0;
+                const idx = a[4] * settings.numColors;
+                const r2 = radii2Array[a[4]];
+                const neighbors = getNeighbors(a);
+
+                for (const b of neighbors) {
+                    if (a === b) continue;
+                    const g = rulesArray[idx + b[4]];
+                    const dx = a[0] - b[0];
+                    const dy = a[1] - b[1];
+                    const d2 = dx * dx + dy * dy;
+                    if (d2 < r2 && d2 > 0) {
+                        const d = Math.sqrt(d2);
+                        const F = g / d;
+                        fx += F * dx;
+                        fy += F * dy;
+                    }
+                }
+
+                // Repulsión de paredes configurable
+                if (settings.wallRepel > 0) {
+                    const d = settings.wallRepel;
+                    const strength = settings.wallStrength;
+                    if (a[0] < d) fx += (d - a[0]) * strength;
+                    if (a[0] > canvas.width - d) fx += (canvas.width - d - a[0]) * strength;
+                    if (a[1] < d) fy += (d - a[1]) * strength;
+                    if (a[1] > canvas.height - d) fy += (canvas.height - d - a[1]) * strength;
+                }
+
+                const vmix = (1. - settings.viscosity);
+                a[2] = a[2] * vmix + fx * settings.time_scale;
+                a[3] = a[3] * vmix + fy * settings.time_scale;
+            }
+            for (const a of atoms) {
+                a[0] += a[2];
+                a[1] += a[3];
+                if (a[0] < 0 || a[0] > canvas.width) a[2] *= -1;
+                if (a[1] < 0 || a[1] > canvas.height) a[3] *= -1;
+            }
+        }
+
+        function drawAtoms() {
+            for (const a of atoms) {
+                m.beginPath();
+                m.arc(a[0], a[1], settings.atoms.radius, 0, Math.PI * 2);
+                m.fillStyle = colors[a[4]];
+                m.fill();
+            }
+        }
+
+        // Bucle de animación principal
+        function update() {
+            updateCanvasDimensions();
+            m.fillStyle = '#000000'; // Fondo fijo para la demo
+            m.fillRect(0, 0, canvas.width, canvas.height);
+            
+            applyRules();
+            drawAtoms();
+            
+            requestAnimationFrame(update);
+        }
+
+        // Manejo de eventos para los controles
+        numParticlesSlider.addEventListener('input', (e) => {
+            settings.atoms.count = parseInt(e.target.value);
+            numParticlesValue.textContent = settings.atoms.count;
+            randomAtoms(settings.atoms.count, true);
+        });
+
+        timeScaleSlider.addEventListener('input', (e) => {
+            settings.time_scale = parseFloat(e.target.value);
+            timeScaleValue.textContent = settings.time_scale;
+        });
+
+        viscositySlider.addEventListener('input', (e) => {
+            settings.viscosity = parseFloat(e.target.value);
+            viscosityValue.textContent = settings.viscosity;
+        });
+
+        resetButton.addEventListener('click', () => {
+            randomRules();
+            randomAtoms(settings.atoms.count, true);
+        });
+
+        // Sliders y eventos para nuevos parámetros
+        wallRepelSlider.addEventListener('input', (e) => {
+            settings.wallRepel = parseFloat(e.target.value);
+            wallRepelValue.textContent = settings.wallRepel;
+        });
+        wallStrengthSlider.addEventListener('input', (e) => {
+            settings.wallStrength = parseFloat(e.target.value);
+            wallStrengthValue.textContent = settings.wallStrength;
+        });
+        radiusSlider.addEventListener('input', (e) => {
+            settings.atoms.radius = parseFloat(e.target.value);
+            radiusValue.textContent = settings.atoms.radius;
+        });
+        numColorsSlider.addEventListener('input', (e) => {
+            settings.numColors = parseInt(e.target.value);
+            numColorsValue.textContent = settings.numColors;
+            setNumberOfColors();
+            randomRules();
+            randomAtoms(settings.atoms.count, true);
+        });
+        interactionRadiusSlider.addEventListener('input', (e) => {
+            settings.interactionRadius = parseFloat(e.target.value);
+            interactionRadiusValue.textContent = settings.interactionRadius;
+            randomRules();
+        });
+
+        // Inicializar valores de los sliders en la UI
+        wallRepelValue.textContent = settings.wallRepel;
+        wallStrengthValue.textContent = settings.wallStrength;
+        radiusValue.textContent = settings.atoms.radius;
+        numColorsValue.textContent = settings.numColors;
+        interactionRadiusValue.textContent = settings.interactionRadius;
+
+        // Inicio de la simulación
+        startSimulation();
+        update();
+
+        // DEDICATORIA:
+        // Si algún día lees este código, hijo, quiero que sepas que este pequeño universo lo hice pensando en ti.
+        // Siempre estarás en mi corazón. — Papá
+
+    </script>
+</body>
+</html>
